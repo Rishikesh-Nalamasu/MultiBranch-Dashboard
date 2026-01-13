@@ -1,0 +1,2366 @@
+m<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>School Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background-color: #f5f7fa;
+    min-height: 100vh;
+    width: 100%;
+    overflow-x: hidden;
+}
+
+/* Loading Overlay for Entire Dashboard */
+#global-loading {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    transition: opacity 0.3s ease;
+}
+
+.global-loading-content {
+    text-align: center;
+    max-width: 400px;
+}
+
+.global-loading-spinner {
+    width: 50px;
+    height: 50px;
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid #3b82f6;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 20px;
+}
+
+.global-loading-text {
+    font-size: 18px;
+    color: #374151;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.global-loading-subtext {
+    font-size: 14px;
+    color: #6b7280;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Header */
+.dashboard-header {
+    background: white;
+    padding: 12px 25px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.home-btn {
+    background: #3b82f6;
+    color: white;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 16px;
+}
+
+.home-btn:hover {
+    background: #2563eb;
+}
+
+.dashboard-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.dropdown-label {
+    font-size: 14px;
+    color: #6b7280;
+}
+
+.dropdown {
+    padding: 8px 15px;
+    border-radius: 6px;
+    border: 1px solid #d1d5db;
+    background: white;
+    font-size: 14px;
+    color: #374151;
+    cursor: pointer;
+    min-width: 150px;
+    transition: border-color 0.2s ease;
+}
+
+.dropdown:hover {
+    border-color: #3b82f6;
+}
+
+/* Main Container */
+.dashboard-container {
+    padding: 15px 25px;
+    width: 100%;
+    min-height: calc(100vh - 70px);
+    display: flex;
+    flex-direction: column;
+    opacity: 1;
+    transition: opacity 0.3s ease;
+}
+
+/* 7 Stats Cards at Top - Compact */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+    width: 100%;
+    flex-shrink: 0;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 8px;
+    padding: 15px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    border-left: 4px solid #3b82f6;
+    transition: all 0.2s ease;
+    height: 90px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.stat-card:nth-child(1) { border-left-color: #3b82f6; }
+.stat-card:nth-child(2) { border-left-color: #10b981; }
+.stat-card:nth-child(3) { border-left-color: #f59e0b; }
+.stat-card:nth-child(4) { border-left-color: #ef4444; }
+.stat-card:nth-child(5) { border-left-color: #8b5cf6; }
+.stat-card:nth-child(6) { border-left-color: #06b6d4; }
+.stat-card:nth-child(7) { border-left-color: #84cc16; }
+
+.stat-title {
+    font-size: 13px;
+    color: #6b7280;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: #111827;
+    line-height: 1.2;
+}
+
+/* Three Column Layout with Reduced Height */
+.sections-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr;
+    gap: 18px;
+    width: 100%;
+    flex: 1;
+    height: 70vh;
+    max-height: 500px;
+}
+
+/* Section Cards - Compact */
+.section-card {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+}
+
+.section-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e5e7eb;
+    flex-shrink: 0;
+}
+
+.section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.section-subtitle {
+    font-size: 13px;
+    color: #6b7280;
+    margin-top: 4px;
+}
+
+/* Chart Containers - FIXED */
+.chart-container {
+    position: relative;
+    height: 100%;
+    flex: 1;
+    min-height: 180px;
+    max-height: 220px;
+}
+
+.chart-container canvas {
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+}
+
+/* Table Container - Compact */
+.table-container {
+    overflow-y: auto;
+    margin-top: 10px;
+    flex: 1;
+    min-height: 180px;
+    max-height: 220px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 350px;
+}
+
+.data-table thead {
+    background: #f8fafc;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.data-table th {
+    padding: 12px 15px;
+    text-align: left;
+    font-weight: 600;
+    color: #374151;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 13px;
+    background: #f8fafc;
+}
+
+.data-table td {
+    padding: 10px 15px;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 13px;
+    color: #374151;
+}
+
+.data-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+.present-cell {
+    color: #10b981;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.absent-cell {
+    color: #ef4444;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+/* Download Report Button */
+.download-btn {
+    background: #3b82f6;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 15px;
+}
+
+.download-btn:hover {
+    background: #2563eb;
+}
+
+/* Loading Overlays */
+.loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.95);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    z-index: 10;
+    display: none;
+}
+
+.loading-spinner {
+    width: 30px;
+    height: 30px;
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid #3b82f6;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 10px;
+}
+
+.loading-text {
+    font-size: 14px;
+    color: #6b7280;
+}
+
+.card-with-loading, .section-with-loading {
+    position: relative;
+}
+
+/* School Carousel */
+.school-carousel {
+    margin-top: 25px;
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    position: relative;
+    overflow: hidden;
+}
+
+.carousel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.carousel-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.carousel-nav {
+    display: flex;
+    gap: 10px;
+}
+
+.carousel-nav-btn {
+    background: #f3f4f6;
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: #374151;
+}
+
+.carousel-nav-btn:hover {
+    background: #3b82f6;
+    color: white;
+}
+
+/* Carousel Container - Updated for full-width cards */
+.carousel-container {
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    padding: 0;
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+    width: 100%;
+}
+
+.carousel-container::-webkit-scrollbar {
+    height: 6px;
+}
+
+.carousel-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+}
+
+.carousel-container::-webkit-scrollbar-thumb {
+    background: #d1d5db;
+    border-radius: 3px;
+}
+
+.carousel-container::-webkit-scrollbar-thumb:hover {
+    background: #9ca3af;
+}
+
+/* Updated School Card Style - Full width and taller */
+.school-card {
+    min-width: 100%;
+    width: 100%;
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+    background: white;
+    border-radius: 10px;
+    padding: 30px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    border: 1px solid #e5e7eb;
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+    height: auto;
+    min-height: 650px; /* Increased for better chart display */
+}
+
+.school-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    border-color: #3b82f6;
+}
+
+.school-header {
+    border-bottom: 2px solid #3b82f6;
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+}
+
+.school-name {
+    font-size: 24px;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 8px;
+}
+
+.school-info {
+    font-size: 15px;
+    color: #6b7280;
+}
+
+.school-content {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    flex: 1;
+    min-height: 0; /* Important for flex children */
+}
+
+/* School Stats Grid - Updated for better spacing */
+.school-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    flex-shrink: 0; /* Prevent shrinking */
+}
+
+.school-stat {
+    background: #f9fafb;
+    padding: 20px;
+    border-radius: 8px;
+    border-left: 4px solid #3b82f6;
+    transition: all 0.2s ease;
+    min-height: 80px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.school-stat:hover {
+    background: #f3f4f6;
+    transform: translateY(-2px);
+}
+
+.school-stat-title {
+    font-size: 14px;
+    color: #6b7280;
+    margin-bottom: 10px;
+    font-weight: 600;
+}
+
+.school-stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: #111827;
+    line-height: 1.2;
+}
+
+/* Charts Section in School Card - FIXED CONTAINER */
+.school-charts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+    margin-top: 10px;
+    flex: 1;
+    min-height: 320px; /* Fixed minimum height */
+    max-height: 350px; /* Fixed maximum height */
+}
+
+.school-chart-container {
+    position: relative;
+    height: 100%;
+    background: #f9fafb;
+    border-radius: 8px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.school-chart-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 15px;
+    text-align: center;
+    flex-shrink: 0; /* Prevent title from shrinking */
+}
+
+.school-chart-canvas {
+    position: relative;
+    width: 100% !important;
+    height: calc(100% - 30px) !important; /* Account for title height */
+    flex: 1;
+    min-height: 200px;
+}
+
+/* ==============================================
+   RESPONSIVE DESIGN
+============================================== */
+
+@media (max-width: 1400px) {
+    .stats-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+    
+    .sections-grid {
+        grid-template-columns: 1.4fr 1fr 1fr;
+    }
+    
+    .school-stats-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .school-charts {
+        grid-template-columns: 1fr;
+        min-height: 500px;
+        max-height: 550px;
+    }
+    
+    .school-chart-container {
+        min-height: 240px;
+    }
+}
+
+@media (max-width: 1200px) {
+    .stats-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .sections-grid {
+        grid-template-columns: 1fr;
+        height: auto;
+        max-height: none;
+        gap: 20px;
+    }
+    
+    .section-card {
+        height: 350px;
+    }
+    
+    .school-stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .school-card {
+        padding: 25px;
+        min-height: 600px;
+    }
+    
+    .school-stat {
+        padding: 18px;
+        min-height: 75px;
+    }
+    
+    .school-stat-value {
+        font-size: 20px;
+    }
+    
+    .school-charts {
+        min-height: 450px;
+        max-height: 500px;
+    }
+}
+
+@media (max-width: 992px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .dashboard-header {
+        flex-direction: column;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 15px;
+    }
+    
+    .header-right {
+        width: 100%;
+        justify-content: space-between;
+    }
+    
+    .dashboard-container {
+        padding: 15px;
+    }
+    
+    .school-card {
+        padding: 20px;
+        min-height: 550px;
+    }
+    
+    .school-stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .school-stat {
+        padding: 15px;
+        min-height: 70px;
+    }
+    
+    .school-stat-value {
+        font-size: 19px;
+    }
+    
+    .school-name {
+        font-size: 22px;
+    }
+    
+    .school-charts {
+        grid-template-columns: 1fr;
+        min-height: 400px;
+        max-height: 450px;
+    }
+    
+    .school-chart-container {
+        min-height: 220px;
+    }
+}
+
+@media (max-width: 768px) {
+    .stats-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+    
+    .stat-card {
+        height: 80px;
+        padding: 12px;
+    }
+    
+    .dashboard-title {
+        font-size: 20px;
+    }
+    
+    .dropdown {
+        min-width: 140px;
+        padding: 7px 12px;
+    }
+    
+    .section-card {
+        height: 320px;
+        padding: 15px;
+    }
+    
+    .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    
+    .chart-container {
+        min-height: 150px;
+        max-height: 180px;
+    }
+    
+    .table-container {
+        min-height: 150px;
+        max-height: 180px;
+    }
+    
+    .school-card {
+        padding: 18px;
+        min-height: 500px;
+    }
+    
+    .school-stats-grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+    
+    .school-stat {
+        padding: 15px;
+        min-height: 65px;
+    }
+    
+    .school-stat-value {
+        font-size: 18px;
+    }
+    
+    .school-name {
+        font-size: 20px;
+    }
+    
+    .school-info {
+        font-size: 14px;
+    }
+    
+    .school-charts {
+        min-height: 350px;
+        max-height: 400px;
+        gap: 15px;
+    }
+    
+    .school-chart-container {
+        min-height: 200px;
+        padding: 15px;
+    }
+    
+    .school-chart-title {
+        font-size: 14px;
+        margin-bottom: 12px;
+    }
+}
+
+@media (max-width: 576px) {
+    .dashboard-container {
+        padding: 12px;
+    }
+    
+    .dashboard-title {
+        font-size: 18px;
+    }
+    
+    .home-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 14px;
+    }
+    
+    .dropdown {
+        width: 100%;
+        min-width: auto;
+    }
+    
+    .section-card {
+        height: 300px;
+        padding: 12px;
+    }
+    
+    .section-title {
+        font-size: 16px;
+    }
+    
+    .section-subtitle {
+        font-size: 12px;
+    }
+    
+    .stat-card {
+        height: 75px;
+        padding: 10px;
+    }
+    
+    .stat-title {
+        font-size: 12px;
+    }
+    
+    .stat-value {
+        font-size: 20px;
+    }
+    
+    .school-carousel {
+        padding: 15px;
+        margin-top: 20px;
+    }
+    
+    .carousel-title {
+        font-size: 16px;
+    }
+    
+    .carousel-nav-btn {
+        width: 32px;
+        height: 32px;
+    }
+    
+    .school-card {
+        padding: 15px;
+        min-height: 450px;
+        border-radius: 8px;
+    }
+    
+    .school-header {
+        padding-bottom: 15px;
+        margin-bottom: 15px;
+    }
+    
+    .school-name {
+        font-size: 18px;
+    }
+    
+    .school-info {
+        font-size: 13px;
+    }
+    
+    .school-content {
+        gap: 20px;
+    }
+    
+    .school-stats-grid {
+        gap: 12px;
+    }
+    
+    .school-stat {
+        padding: 12px;
+        min-height: 60px;
+        border-left-width: 3px;
+    }
+    
+    .school-stat-title {
+        font-size: 12px;
+        margin-bottom: 6px;
+    }
+    
+    .school-stat-value {
+        font-size: 16px;
+    }
+    
+    .school-charts {
+        min-height: 300px;
+        max-height: 350px;
+        gap: 12px;
+        margin-top: 5px;
+    }
+    
+    .school-chart-container {
+        min-height: 180px;
+        padding: 12px;
+        border-radius: 6px;
+    }
+    
+    .school-chart-title {
+        font-size: 13px;
+        margin-bottom: 10px;
+    }
+    
+    .download-btn {
+        padding: 10px 15px;
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 480px) {
+    .sections-grid {
+        gap: 15px;
+    }
+    
+    .section-card {
+        height: 280px;
+    }
+    
+    .school-card {
+        padding: 12px;
+        min-height: 420px;
+    }
+    
+    .school-stats-grid {
+        gap: 10px;
+    }
+    
+    .school-stat {
+        padding: 10px;
+        min-height: 55px;
+    }
+    
+    .school-stat-value {
+        font-size: 15px;
+    }
+    
+    .school-charts {
+        min-height: 280px;
+        max-height: 320px;
+        gap: 10px;
+    }
+    
+    .school-chart-container {
+        min-height: 160px;
+        padding: 10px;
+    }
+    
+    .data-table th,
+    .data-table td {
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+    
+    .present-cell,
+    .absent-cell {
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 375px) {
+    .dashboard-header {
+        padding: 12px;
+    }
+    
+    .dashboard-title {
+        font-size: 16px;
+    }
+    
+    .school-card {
+        min-height: 400px;
+    }
+    
+    .school-stat-title {
+        font-size: 11px;
+    }
+    
+    .school-stat-value {
+        font-size: 14px;
+    }
+    
+    .school-charts {
+        min-height: 260px;
+        max-height: 300px;
+    }
+    
+    .school-chart-container {
+        min-height: 140px;
+    }
+}
+
+/* Landscape orientation for mobile */
+@media (max-height: 600px) and (orientation: landscape) {
+    .school-card {
+        min-height: 380px;
+    }
+    
+    .school-stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .school-charts {
+        min-height: 220px;
+        max-height: 250px;
+    }
+    
+    .school-chart-container {
+        min-height: 120px;
+    }
+}
+
+/* High-resolution screens */
+@media (min-width: 1920px) {
+    .dashboard-container {
+        max-width: 1800px;
+        margin: 0 auto;
+    }
+    
+    .school-card {
+        min-height: 700px;
+    }
+    
+    .school-stat-value {
+        font-size: 24px;
+    }
+    
+    .school-name {
+        font-size: 26px;
+    }
+    
+    .school-charts {
+        min-height: 380px;
+        max-height: 400px;
+    }
+    
+    .school-chart-container {
+        min-height: 300px;
+    }
+}
+
+/* Print styles */
+@media print {
+    .dashboard-header {
+        box-shadow: none;
+        border-bottom: 2px solid #333;
+    }
+    
+    .school-carousel {
+        box-shadow: none;
+        border: 1px solid #ddd;
+    }
+    
+    .school-card {
+        break-inside: avoid;
+        box-shadow: none;
+        border: 1px solid #ddd;
+        min-height: auto;
+        margin-bottom: 20px;
+    }
+    
+    .carousel-nav,
+    .download-btn,
+    .home-btn {
+        display: none !important;
+    }
+    
+    .chart-container,
+    .school-chart-container {
+        height: 250px !important;
+    }
+}
+
+/* Fix for Chart.js canvas rendering */
+canvas {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    display: block;
+}
+    </style>
+</head>
+<body>
+    <!-- Global Loading Overlay -->
+    <div id="global-loading">
+        <div class="global-loading-content">
+            <div class="global-loading-spinner"></div>
+            <div class="global-loading-text">Loading School Dashboard</div>
+            <div class="global-loading-subtext">Fetching data from all schools...</div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="dashboard-header">
+        <div class="header-left">
+            <button class="home-btn" id="home-button">
+                <i class="fas fa-home"></i>
+            </button>
+            <h1 class="dashboard-title">School Dashboard</h1>
+        </div>
+        <div class="header-right">
+            <span class="dropdown-label">Academic Year:</span>
+            <select class="dropdown" id="academic-year-dropdown">
+                <option value="2025-26">2025-26</option>
+                <option value="2024-25">2024-25</option>
+                <option value="2023-24">2023-24</option>
+                <option value="2022-23">2022-23</option>
+            </select>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="dashboard-container" id="dashboard-content">
+        <!-- 7 Stats Cards at Top -->
+        <div class="stats-grid">
+            <!-- Total Students Card -->
+            <div class="stat-card card-with-loading" id="total-students-card">
+                <div class="loading-overlay" id="total-students-loading">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Loading...</div>
+                </div>
+                <div class="stat-title">Total Students</div>
+                <div class="stat-value">0</div>
+            </div>
+
+            <!-- Total Staff Card -->
+            <div class="stat-card card-with-loading" id="total-staff-card">
+                <div class="loading-overlay" id="total-staff-loading">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Loading...</div>
+                </div>
+                <div class="stat-title">Total Staff</div>
+                <div class="stat-value">0</div>
+            </div>
+
+            <!-- Total Fee Collected Card -->
+            <div class="stat-card card-with-loading" id="total-fee-card">
+                <div class="loading-overlay" id="total-fee-loading">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Loading...</div>
+                </div>
+                <div class="stat-title">Total Fee Collected</div>
+                <div class="stat-value">0</div>
+            </div>
+
+            <!-- Total Due Card -->
+            <div class="stat-card card-with-loading" id="total-due-card">
+                <div class="loading-overlay" id="total-due-loading">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Loading...</div>
+                </div>
+                <div class="stat-title">Total Due</div>
+                <div class="stat-value">0</div>
+            </div>
+
+            <!-- Total Expenditure Card -->
+            <div class="stat-card card-with-loading" id="total-expenditure-card">
+                <div class="loading-overlay" id="total-expenditure-loading">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Loading...</div>
+                </div>
+                <div class="stat-title">Total Expenditure</div>
+                <div class="stat-value">0</div>
+            </div>
+
+            <!-- Total Leads Card -->
+            <div class="stat-card card-with-loading" id="total-leads-card">
+                <div class="loading-overlay" id="total-leads-loading">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Loading...</div>
+                </div>
+                <div class="stat-title">Total Leads</div>
+                <div class="stat-value">0</div>
+            </div>
+
+            <!-- Admission Confirmed Card -->
+            <div class="stat-card card-with-loading" id="admission-confirmed-card">
+                <div class="loading-overlay" id="admission-confirmed-loading">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Loading...</div>
+                </div>
+                <div class="stat-title">Admission Confirmed</div>
+                <div class="stat-value">0</div>
+            </div>
+        </div>
+
+        <!-- Three Column Layout -->
+        <div class="sections-grid">
+            <!-- Column 1: Revenue Stats -->
+            <div class="section-card section-with-loading" id="revenue-stats-section">
+                <div class="loading-overlay" id="revenue-stats-loading">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Loading Revenue Stats...</div>
+                </div>
+                
+                <div class="section-header">
+                    <div>
+                        <div class="section-title">Revenue Stats</div>
+                        <div class="section-subtitle">All Schools</div>
+                    </div>
+                    <div>
+                        <select class="dropdown" id="revenue-schools-dropdown">
+                            <option value="all">All Schools</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="revenue-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Column 2: Overview -->
+            <div class="section-card section-with-loading" id="overview-section">
+                <div class="loading-overlay" id="overview-loading">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Loading Overview...</div>
+                </div>
+                
+                <div class="section-header">
+                    <div>
+                        <div class="section-title">Overview</div>
+                        <div class="section-subtitle">Fee Collected</div>
+                    </div>
+                    <div>
+                        <select class="dropdown" id="overview-metric-dropdown">
+                            <option value="feeCollected">Fee Collected</option>
+                            <option value="feeDue">Fee Due</option>
+                            <option value="expenditure">Expenditure</option>
+                            <option value="totalStudents">Total Students</option>
+                            <option value="totalStaff">Total Staff</option>
+                            <option value="totalLeads">Total Leads</option>
+                            <option value="confirmedLeads">Confirmed Leads</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="overview-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Column 3: Attendance Overview -->
+            <div class="section-card section-with-loading" id="attendance-section">
+                <div class="loading-overlay" id="attendance-loading">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Loading Attendance Data...</div>
+                </div>
+                
+                <div class="section-header">
+                    <div>
+                        <div class="section-title">Attendance Overview</div>
+                        <div class="section-subtitle">All Schools</div>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="data-table" id="attendance-table">
+                        <thead>
+                            <tr>
+                                <th>Branch Name</th>
+                                <th>Present</th>
+                                <th>Absent</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendance-table-body">
+                            <!-- Filled dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <button class="download-btn" id="download-report-btn">
+                    <i class="fas fa-download"></i>
+                    Download Report
+                </button>
+            </div>
+        </div>
+
+        <!-- School Carousel -->
+        <div class="school-carousel" id="school-carousel">
+            <div class="loading-overlay" id="carousel-loading">
+                <div class="loading-spinner"></div>
+                <div class="loading-text">Loading School Data...</div>
+            </div>
+            
+            <div class="carousel-header">
+                <div class="carousel-title">Branch Overview</div>
+                <div class="carousel-nav">
+                    <button class="carousel-nav-btn" id="carousel-prev">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button class="carousel-nav-btn" id="carousel-next">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="carousel-container" id="carousel-container">
+                <!-- School cards will be added here dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // ==============================================
+    // CORE APPLICATION FRAMEWORK
+    // ==============================================
+    
+    // Store the data received from Wix
+    let appData = null;
+    let organisationGroup = null;
+    let allSchoolArray = [];
+    let allSchoolData = {};
+    
+    // Store pending promises for requests
+    const pendingRequests = {};
+    
+    // Charts instances
+    let revenueChart = null;
+    let overviewChart = null;
+    let schoolCharts = {}; // Store school-specific chart instances
+
+    // ==============================================
+    // API COMMUNICATION FUNCTIONS
+    // ==============================================
+    
+    function sendRequest(type, parameters, data = null) {
+        const requestId = 'req_' + Math.random().toString(36).substr(2, 9);
+        
+        const promise = new Promise((resolve, reject) => {
+            pendingRequests[requestId] = { resolve, reject };
+            
+            setTimeout(() => {
+                if (pendingRequests[requestId]) {
+                    delete pendingRequests[requestId];
+                    reject(new Error('Request timeout'));
+                }
+            }, 10000);
+        });
+        
+        window.parent.postMessage({ 
+            type: type.toUpperCase(), 
+            requestId: requestId,
+            parameters: parameters,
+            data: data
+        }, '*');
+        
+        return promise;
+    }
+
+    async function getData(parameters) {
+        try {
+            const result = await sendRequest('GET', parameters);
+            return result;
+        } catch (error) {
+            console.error('GET request failed:', error);
+            throw error;
+        }
+    }
+
+    async function getFetchXMLData(parameters, data) {
+        try {
+            const result = await sendRequest('GETfetchXML', parameters, data);
+            return result;
+        } catch (error) {
+            console.error('POST request failed:', error);
+            throw error;
+        }
+    }
+
+    // ==============================================
+    // DATA FETCHING FUNCTIONS
+    // ==============================================
+    
+    async function fetchOrganisationGroup() {
+        try {
+            const currentSchool = appData.teacherData.school;
+            const response = await getData(`crfec_organisationsetups?$filter=crfec_organisationname eq '${currentSchool}'`);
+            
+            if (response && response.value && response.value.length > 0) {
+                organisationGroup = response.value[0].crfec_organisationgroup;
+                return organisationGroup;
+            }
+            return null;
+        } catch (error) {
+            console.error('Error fetching organisation group:', error);
+            return null;
+        }
+    }
+
+    async function fetchAllSchools() {
+        try {
+            const response = await getData(`crfec_organisationsetups?$filter=crfec_organisationgroup eq '${organisationGroup}'`);
+            
+            if (response && response.value) {
+                allSchoolArray = response.value.map(org => org.crfec_organisationname);
+                populateSchoolDropdown();
+                return allSchoolArray;
+            }
+            return [];
+        } catch (error) {
+            console.error('Error fetching all schools:', error);
+            return [];
+        }
+    }
+
+    async function fetchTotalStudents(school) {
+        try {
+            const academicYear = document.getElementById('academic-year-dropdown').value;
+            const response = await getData(`cr726_studentmasters?$select=cr726_studentid,cr726_class&$filter=cr726_schoolname eq '${school}' and crfec_academicyear eq '${academicYear}' and cr726_class ne 'Alumni'`);
+            
+            if (response && response.value) {
+                const classCounts = {};
+                response.value.forEach(student => {
+                    const className = student.cr726_class;
+                    classCounts[className] = (classCounts[className] || 0) + 1;
+                });
+                
+                const total = response.value.length;
+                return { total, classCounts };
+            }
+            return { total: 0, classCounts: {} };
+        } catch (error) {
+            console.error('Error fetching total students:', error);
+            return { total: 0, classCounts: {} };
+        }
+    }
+
+    async function fetchTotalStaff(school) {
+        try {
+            const fetchXml = `
+                <fetch aggregate="true">
+                    <entity name="cr726_staffmaster">
+                        <attribute name="cr726_employeeid" aggregate="count" alias="totalStaff" />
+                        <filter>
+                            <condition attribute="cr726_schoolname" operator="eq" value="${school}" />
+                        </filter>
+                    </entity>
+                </fetch>`;
+            
+            const response = await getFetchXMLData("cr726_staffmasters", fetchXml);
+            
+            if (response && response.value && response.value.length > 0) {
+                const total = parseInt(response.value[0].totalStaff) || 0;
+                return total;
+            }
+            return 0;
+        } catch (error) {
+            console.error('Error fetching total staff:', error);
+            return 0;
+        }
+    }
+
+    async function fetchFeeCollected(school) {
+        try {
+            const academicYear = document.getElementById('academic-year-dropdown').value;
+            const fetchXml = `
+                <fetch aggregate="true">
+                    <entity name="cr726_schoolfeesmaster">
+                        <attribute name="cr726_feespaid" aggregate="sum" alias="totalFeesPaid" />
+                        <filter>
+                            <condition attribute="cr726_schoolname" operator="eq" value="${school}" />
+                            <condition attribute="crfec_academicyear" operator="eq" value="${academicYear}" />
+                            <condition attribute="crfec_statustype" operator="ne" value="Delete" />
+                            <condition attribute="cr726_groupname" operator="eq" value="School Fee" />
+                        </filter>
+                    </entity>
+                </fetch>`;
+            
+            const response = await getFetchXMLData("cr726_schoolfeesmasters", fetchXml);
+            
+            if (response && response.value && response.value.length > 0) {
+                const total = parseFloat(response.value[0].totalFeesPaid) || 0;
+                return total;
+            }
+            return 0;
+        } catch (error) {
+            console.error('Error fetching fee collected:', error);
+            return 0;
+        }
+    }
+
+    async function fetchFeeDue(school) {
+        try {
+            const academicYear = document.getElementById('academic-year-dropdown').value;
+            
+            // Fetch fee assigned
+            const feeAssignedResponse = await getData(`crfec_schoolstudentfeeassignednews?$select=crfec_feeamount&$filter=crfec_schoolname eq '${school}' and crfec_academicyear eq '${academicYear}' and crfec_discount ne 'Yes'`);
+            
+            let totalFeeAssigned = 0;
+            if (feeAssignedResponse && feeAssignedResponse.value) {
+                feeAssignedResponse.value.forEach(fee => {
+                    totalFeeAssigned += parseFloat(fee.crfec_feeamount) || 0;
+                });
+            }
+            
+            // Fetch fee collected
+            const fetchXml = `
+                <fetch aggregate="true">
+                    <entity name="cr726_schoolfeesmaster">
+                        <attribute name="cr726_feespaid" aggregate="sum" alias="totalFeesPaid" />
+                        <filter>
+                            <condition attribute="cr726_schoolname" operator="eq" value="${school}" />
+                            <condition attribute="crfec_academicyear" operator="eq" value="${academicYear}" />
+                            <condition attribute="crfec_statustype" operator="ne" value="Delete" />
+                            <condition attribute="cr726_groupname" operator="eq" value="School Fee" />
+                        </filter>
+                    </entity>
+                </fetch>`;
+            
+            const feeCollectedResponse = await getFetchXMLData("cr726_schoolfeesmasters", fetchXml);
+            const totalFeeCollected = feeCollectedResponse && feeCollectedResponse.value && feeCollectedResponse.value.length > 0 
+                ? parseFloat(feeCollectedResponse.value[0].totalFeesPaid) || 0 
+                : 0;
+            
+            const due = totalFeeAssigned - totalFeeCollected;
+            return Math.max(due, 0);
+        } catch (error) {
+            console.error('Error fetching fee due:', error);
+            return 0;
+        }
+    }
+
+    async function fetchExpenditure(school) {
+        try {
+            const academicYear = document.getElementById('academic-year-dropdown').value;
+            const fetchXml = `
+                <fetch aggregate="true">
+                    <entity name="cr726_expenditureschool">
+                        <attribute name="cr726_amountpaid" aggregate="sum" alias="totalExpenditure" />
+                        <filter>
+                            <condition attribute="cr726_schoolname" operator="eq" value="${school}" />
+                            <condition attribute="crfec_academicyear" operator="eq" value="${academicYear}" />
+                            <condition attribute="crfec_principalapproval" operator="eq" value="approved" />
+                        </filter>
+                    </entity>
+                </fetch>`;
+            
+            const response = await getFetchXMLData("cr726_expenditureschools", fetchXml);
+            
+            if (response && response.value && response.value.length > 0) {
+                const total = parseFloat(response.value[0].totalExpenditure) || 0;
+                return total;
+            }
+            return 0;
+        } catch (error) {
+            console.error('Error fetching expenditure:', error);
+            return 0;
+        }
+    }
+
+    async function fetchTotalLeads(school) {
+        try {
+            const academicYear = document.getElementById('academic-year-dropdown').value;
+            const fetchXml = `
+                <fetch aggregate="true">
+                    <entity name="crfec_schoolleadgeneration">
+                        <attribute name="crfec_leadid" aggregate="count" alias="totalLeads" />
+                        <filter>
+                            <condition attribute="crfec_schoolname" operator="eq" value="${school}" />
+                            <condition attribute="crfec_academicyear" operator="eq" value="${academicYear}" />
+                        </filter>
+                    </entity>
+                </fetch>`;
+            
+            const response = await getFetchXMLData("crfec_schoolleadgenerations", fetchXml);
+            
+            if (response && response.value && response.value.length > 0) {
+                const total = parseInt(response.value[0].totalLeads) || 0;
+                return total;
+            }
+            return 0;
+        } catch (error) {
+            console.error('Error fetching total leads:', error);
+            return 0;
+        }
+    }
+
+    async function fetchConfirmedLeads(school) {
+        try {
+            const academicYear = document.getElementById('academic-year-dropdown').value;
+            const fetchXml = `
+                <fetch aggregate="true">
+                    <entity name="crfec_schoolleadgeneration">
+                        <attribute name="crfec_leadid" aggregate="count" alias="confirmedLeads" />
+                        <filter>
+                            <condition attribute="crfec_schoolname" operator="eq" value="${school}" />
+                            <condition attribute="crfec_academicyear" operator="eq" value="${academicYear}" />
+                            <condition attribute="crfec_confirmationstatus" operator="eq" value="Confirmed" />
+                        </filter>
+                    </entity>
+                </fetch>`;
+            
+            const response = await getFetchXMLData("crfec_schoolleadgenerations", fetchXml);
+            
+            if (response && response.value && response.value.length > 0) {
+                const total = parseInt(response.value[0].confirmedLeads) || 0;
+                return total;
+            }
+            return 0;
+        } catch (error) {
+            console.error('Error fetching confirmed leads:', error);
+            return 0;
+        }
+    }
+
+    async function fetchAttendanceData(school) {
+        try {
+            const today = new Date();
+            const month = today.getMonth() + 1;
+            const day = today.getDate();
+            const year = today.getFullYear();
+            const formattedDate = `${month}/${day}/${year}`;
+            
+            // Fetch absent students
+            const absentResponse = await getData(`cr726_schoolstudentabsentees?$select=cr726_class&$filter=cr726_schoolname eq '${school}' and cr726_absentdate eq '${formattedDate}'`);
+            
+            // Fetch total students by class
+            const studentsResponse = await getData(`cr726_studentmasters?$select=cr726_studentid,cr726_class&$filter=cr726_schoolname eq '${school}' and crfec_academicyear eq '${document.getElementById('academic-year-dropdown').value}' and cr726_class ne 'Alumni'`);
+            
+            const absentCounts = {};
+            const totalCounts = {};
+            
+            // Count total students per class
+            if (studentsResponse && studentsResponse.value) {
+                studentsResponse.value.forEach(student => {
+                    const className = student.cr726_class;
+                    totalCounts[className] = (totalCounts[className] || 0) + 1;
+                });
+            }
+            
+            // Count absent students per class
+            if (absentResponse && absentResponse.value) {
+                absentResponse.value.forEach(absent => {
+                    const className = absent.cr726_class;
+                    absentCounts[className] = (absentCounts[className] || 0) + 1;
+                });
+            }
+            
+            // Prepare attendance data
+            const classes = Object.keys(totalCounts).sort();
+            const attendanceData = {
+                classes: classes,
+                present: [],
+                absent: []
+            };
+            
+            classes.forEach(className => {
+                const total = totalCounts[className] || 0;
+                const absent = absentCounts[className] || 0;
+                const present = total - absent;
+                
+                attendanceData.present.push(present);
+                attendanceData.absent.push(absent);
+            });
+            
+            // Calculate totals
+            const totalAbsent = Object.values(absentCounts).reduce((sum, count) => sum + count, 0);
+            const totalStudents = Object.values(totalCounts).reduce((sum, count) => sum + count, 0);
+            const totalPresent = totalStudents - totalAbsent;
+            
+            return {
+                totalPresent,
+                totalAbsent,
+                attendanceData
+            };
+        } catch (error) {
+            console.error('Error fetching attendance data:', error);
+            return {
+                totalPresent: 0,
+                totalAbsent: 0,
+                attendanceData: { classes: [], present: [], absent: [] }
+            };
+        }
+    }
+
+    async function fetchMonthlyFinanceData(school) {
+        try {
+            const academicYear = document.getElementById('academic-year-dropdown').value;
+            const monthlyFeeData = Array(12).fill(0);
+            const monthlyExpData = Array(12).fill(0);
+            
+            // Fetch monthly fee collection
+            const feeResponse = await getData(`cr726_schoolfeesmasters?$select=cr726_feespaid,cr726_feereceivedon&$filter=cr726_schoolname eq '${school}' and crfec_academicyear eq '${academicYear}' and crfec_statustype ne 'Delete' and cr726_groupname eq 'School Fee'`);
+            
+            if (feeResponse && feeResponse.value) {
+                feeResponse.value.forEach(fee => {
+                    if (fee.cr726_feereceivedon) {
+                        const date = new Date(fee.cr726_feereceivedon);
+                        const month = date.getMonth(); // 0-11
+                        if (month >= 0 && month < 12) {
+                            monthlyFeeData[month] += parseFloat(fee.cr726_feespaid) || 0;
+                        }
+                    }
+                });
+            }
+            
+            // Fetch monthly expenditure
+            const expResponse = await getData(`cr726_expenditureschools?$select=cr726_amountpaid,cr726_spentdate&$filter=cr726_schoolname eq '${school}' and crfec_academicyear eq '${academicYear}' and crfec_principalapproval eq 'approved'`);
+            
+            if (expResponse && expResponse.value) {
+                expResponse.value.forEach(exp => {
+                    if (exp.cr726_spentdate) {
+                        const date = new Date(exp.cr726_spentdate);
+                        const month = date.getMonth(); // 0-11
+                        if (month >= 0 && month < 12) {
+                            monthlyExpData[month] += parseFloat(exp.cr726_amountpaid) || 0;
+                        }
+                    }
+                });
+            }
+            
+            return {
+                monthlyFeeCollection: monthlyFeeData,
+                monthlyExpenditure: monthlyExpData
+            };
+        } catch (error) {
+            console.error('Error fetching monthly finance data:', error);
+            return {
+                monthlyFeeCollection: Array(12).fill(0),
+                monthlyExpenditure: Array(12).fill(0)
+            };
+        }
+    }
+
+    // ==============================================
+    // DASHBOARD FUNCTIONS
+    // ==============================================
+    
+    async function fetchAllSchoolData() {
+        showGlobalLoading();
+        
+        for (const school of allSchoolArray) {
+            console.log(`Fetching data for school: ${school}`);
+            
+            const [
+                studentsData,
+                staffCount,
+                feeCollected,
+                feeDue,
+                expenditure,
+                totalLeads,
+                confirmedLeads,
+                attendanceData,
+                financeData
+            ] = await Promise.all([
+                fetchTotalStudents(school),
+                fetchTotalStaff(school),
+                fetchFeeCollected(school),
+                fetchFeeDue(school),
+                fetchExpenditure(school),
+                fetchTotalLeads(school),
+                fetchConfirmedLeads(school),
+                fetchAttendanceData(school),
+                fetchMonthlyFinanceData(school)
+            ]);
+            
+            allSchoolData[school] = {
+                totalStudents: studentsData,
+                totalStaff: staffCount,
+                feeCollected: feeCollected,
+                feeDue: feeDue,
+                expenditure: expenditure,
+                totalLeads: totalLeads,
+                confirmedLeads: confirmedLeads,
+                attendanceData: attendanceData,
+                monthlyFeeCollection: financeData.monthlyFeeCollection,
+                monthlyExpenditure: financeData.monthlyExpenditure
+            };
+        }
+        
+        hideGlobalLoading();
+        updateAggregateStats();
+        updateAttendanceTable();
+        updateCharts();
+        updateCarousel();
+    }
+
+    function updateAggregateStats() {
+        let totalStudents = 0;
+        let totalStaff = 0;
+        let totalFeeCollected = 0;
+        let totalFeeDue = 0;
+        let totalExpenditure = 0;
+        let totalLeads = 0;
+        let totalConfirmedLeads = 0;
+        
+        Object.values(allSchoolData).forEach(schoolData => {
+            totalStudents += schoolData.totalStudents.total || 0;
+            totalStaff += schoolData.totalStaff || 0;
+            totalFeeCollected += schoolData.feeCollected || 0;
+            totalFeeDue += schoolData.feeDue || 0;
+            totalExpenditure += schoolData.expenditure || 0;
+            totalLeads += schoolData.totalLeads || 0;
+            totalConfirmedLeads += schoolData.confirmedLeads || 0;
+        });
+        
+        document.getElementById('total-students-card').querySelector('.stat-value').textContent = totalStudents.toLocaleString();
+        document.getElementById('total-staff-card').querySelector('.stat-value').textContent = totalStaff.toLocaleString();
+        document.getElementById('total-fee-card').querySelector('.stat-value').textContent = formatCurrency(totalFeeCollected);
+        document.getElementById('total-due-card').querySelector('.stat-value').textContent = formatCurrency(totalFeeDue);
+        document.getElementById('total-expenditure-card').querySelector('.stat-value').textContent = formatCurrency(totalExpenditure);
+        document.getElementById('total-leads-card').querySelector('.stat-value').textContent = totalLeads.toLocaleString();
+        document.getElementById('admission-confirmed-card').querySelector('.stat-value').textContent = totalConfirmedLeads.toLocaleString();
+    }
+
+    function updateAttendanceTable() {
+        const tbody = document.getElementById('attendance-table-body');
+        tbody.innerHTML = '';
+        
+        Object.entries(allSchoolData).forEach(([school, data]) => {
+            const present = data.attendanceData.totalPresent || 0;
+            const absent = data.attendanceData.totalAbsent || 0;
+            
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${school}</td>
+                <td class="present-cell">${present.toLocaleString()}</td>
+                <td class="absent-cell">${absent.toLocaleString()}</td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    function updateCharts() {
+        updateRevenueChart();
+        updateOverviewChart();
+    }
+
+    function updateRevenueChart() {
+        const selectedSchool = document.getElementById('revenue-schools-dropdown').value;
+        const ctx = document.getElementById('revenue-chart').getContext('2d');
+        
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        
+        let feeData = Array(12).fill(0);
+        let expenditureData = Array(12).fill(0);
+        
+        if (selectedSchool === 'all') {
+            Object.values(allSchoolData).forEach(schoolData => {
+                schoolData.monthlyFeeCollection.forEach((amount, index) => {
+                    feeData[index] += amount;
+                });
+                schoolData.monthlyExpenditure.forEach((amount, index) => {
+                    expenditureData[index] += amount;
+                });
+            });
+        } else if (allSchoolData[selectedSchool]) {
+            feeData = allSchoolData[selectedSchool].monthlyFeeCollection;
+            expenditureData = allSchoolData[selectedSchool].monthlyExpenditure;
+        }
+        
+        if (revenueChart) {
+            revenueChart.destroy();
+        }
+        
+        revenueChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: months,
+                datasets: [
+                    {
+                        label: 'Fee Collection',
+                        data: feeData,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'Expenditure',
+                        data: expenditureData,
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.dataset.label}: ${formatCurrency(context.parsed.y)}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return formatCurrency(value, true);
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function updateOverviewChart() {
+        const selectedMetric = document.getElementById('overview-metric-dropdown').value;
+        const ctx = document.getElementById('overview-chart').getContext('2d');
+        
+        const schools = Object.keys(allSchoolData);
+        const data = schools.map(school => {
+            switch (selectedMetric) {
+                case 'feeCollected': return allSchoolData[school].feeCollected || 0;
+                case 'feeDue': return allSchoolData[school].feeDue || 0;
+                case 'expenditure': return allSchoolData[school].expenditure || 0;
+                case 'totalStudents': return allSchoolData[school].totalStudents.total || 0;
+                case 'totalStaff': return allSchoolData[school].totalStaff || 0;
+                case 'totalLeads': return allSchoolData[school].totalLeads || 0;
+                case 'confirmedLeads': return allSchoolData[school].confirmedLeads || 0;
+                default: return 0;
+            }
+        });
+        
+        const backgroundColors = [
+            '#3b82f6', '#10b981', '#f59e0b', '#ef4444', 
+            '#8b5cf6', '#06b6d4', '#84cc16', '#f97316',
+            '#6366f1', '#ec4899', '#14b8a6', '#f43f5e'
+        ];
+        
+        if (overviewChart) {
+            overviewChart.destroy();
+        }
+        
+        overviewChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: schools,
+                datasets: [{
+                    data: data,
+                    backgroundColor: backgroundColors.slice(0, schools.length),
+                    borderWidth: 1,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            boxWidth: 12,
+                            font: {
+                                size: 11
+                            }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.parsed;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+                                
+                                if (['feeCollected', 'feeDue', 'expenditure'].includes(selectedMetric)) {
+                                    return `${label}: ${formatCurrency(value)} (${percentage}%)`;
+                                } else {
+                                    return `${label}: ${value.toLocaleString()} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Update subtitle
+        document.querySelector('#overview-section .section-subtitle').textContent = 
+            selectedMetric === 'feeCollected' ? 'Fee Collected' :
+            selectedMetric === 'feeDue' ? 'Fee Due' :
+            selectedMetric === 'expenditure' ? 'Expenditure' :
+            selectedMetric === 'totalStudents' ? 'Total Students' :
+            selectedMetric === 'totalStaff' ? 'Total Staff' :
+            selectedMetric === 'totalLeads' ? 'Total Leads' : 'Confirmed Leads';
+    }
+
+    function updateCarousel() {
+        const container = document.getElementById('carousel-container');
+        container.innerHTML = '';
+        
+        Object.entries(allSchoolData).forEach(([school, data], index) => {
+            const totalStudents = data.totalStudents.total || 0;
+            const present = data.attendanceData.totalPresent || 0;
+            const absent = data.attendanceData.totalAbsent || 0;
+            
+            const card = document.createElement('div');
+            card.className = 'school-card';
+            card.id = `school-card-${index}`;
+            card.innerHTML = `
+                <div class="school-header">
+                    <div class="school-name">${school}</div>
+                    <div class="school-info">Academic Year: ${document.getElementById('academic-year-dropdown').value}</div>
+                </div>
+                
+                <div class="school-content">
+                    <div class="school-stats-grid">
+                        <div class="school-stat">
+                            <div class="school-stat-title">Total Students</div>
+                            <div class="school-stat-value">${totalStudents.toLocaleString()}</div>
+                        </div>
+                        <div class="school-stat">
+                            <div class="school-stat-title">Total Staff</div>
+                            <div class="school-stat-value">${data.totalStaff.toLocaleString()}</div>
+                        </div>
+                        <div class="school-stat">
+                            <div class="school-stat-title">Fee Collected</div>
+                            <div class="school-stat-value">${formatCurrency(data.feeCollected, true)}</div>
+                        </div>
+                        <div class="school-stat">
+                            <div class="school-stat-title">Fee Due</div>
+                            <div class="school-stat-value">${formatCurrency(data.feeDue, true)}</div>
+                        </div>
+                        <div class="school-stat">
+                            <div class="school-stat-title">Expenditure</div>
+                            <div class="school-stat-value">${formatCurrency(data.expenditure, true)}</div>
+                        </div>
+                        <div class="school-stat">
+                            <div class="school-stat-title">Total Leads</div>
+                            <div class="school-stat-value">${data.totalLeads.toLocaleString()}</div>
+                        </div>
+                        <div class="school-stat">
+                            <div class="school-stat-title">Confirmed Leads</div>
+                            <div class="school-stat-value">${data.confirmedLeads.toLocaleString()}</div>
+                        </div>
+                        <div class="school-stat">
+                            <div class="school-stat-title">Attendance Today</div>
+                            <div class="school-stat-value">${present.toLocaleString()} / ${absent.toLocaleString()}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="school-charts">
+                        <div class="school-chart-container">
+                            <div class="school-chart-title">Attendance by Class</div>
+                            <canvas class="school-chart-canvas" id="attendance-chart-${index}"></canvas>
+                        </div>
+                        <div class="school-chart-container">
+                            <div class="school-chart-title">Monthly Finance (Amounts)</div>
+                            <canvas class="school-chart-canvas" id="finance-chart-${index}"></canvas>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(card);
+            
+            // Create charts for this school
+            setTimeout(() => {
+                createSchoolCharts(school, index);
+            }, 100);
+        });
+        
+        // Setup carousel navigation
+        setupCarouselNavigation();
+    }
+
+    function createSchoolCharts(school, index) {
+        const data = allSchoolData[school];
+        
+        // 1. Attendance Chart
+        const attendanceCtx = document.getElementById(`attendance-chart-${index}`).getContext('2d');
+        const attendanceData = data.attendanceData.attendanceData;
+        
+        if (attendanceData.classes.length > 0) {
+            schoolCharts[`attendance-${index}`] = new Chart(attendanceCtx, {
+                type: 'bar',
+                data: {
+                    labels: attendanceData.classes,
+                    datasets: [
+                        {
+                            label: 'Present',
+                            data: attendanceData.present,
+                            backgroundColor: '#10b981',
+                            borderColor: '#10b981',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Absent',
+                            data: attendanceData.absent,
+                            backgroundColor: '#ef4444',
+                            borderColor: '#ef4444',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 2. Finance Chart
+        const financeCtx = document.getElementById(`finance-chart-${index}`).getContext('2d');
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        
+        schoolCharts[`finance-${index}`] = new Chart(financeCtx, {
+            type: 'bar',
+            data: {
+                labels: months,
+                datasets: [
+                    {
+                        label: 'Fee Collected',
+                        data: data.monthlyFeeCollection,
+                        backgroundColor: '#3b82f6',
+                        borderColor: '#3b82f6',
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'Expenditure',
+                        data: data.monthlyExpenditure,
+                        backgroundColor: '#f59e0b',
+                        borderColor: '#f59e0b',
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return formatCurrency(value, true);
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.dataset.label}: ${formatCurrency(context.parsed.y)}`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function setupCarouselNavigation() {
+        const container = document.getElementById('carousel-container');
+        const prevBtn = document.getElementById('carousel-prev');
+        const nextBtn = document.getElementById('carousel-next');
+        
+        prevBtn.addEventListener('click', () => {
+            // Scroll to previous card (full width)
+            container.scrollBy({ left: -container.clientWidth, behavior: 'smooth' });
+        });
+        
+        nextBtn.addEventListener('click', () => {
+            // Scroll to next card (full width)
+            container.scrollBy({ left: container.clientWidth, behavior: 'smooth' });
+        });
+        
+        // Optional: Add scroll event listener to update button states
+        container.addEventListener('scroll', () => {
+            const scrollLeft = container.scrollLeft;
+            const maxScroll = container.scrollWidth - container.clientWidth;
+            
+            // You can add logic to disable buttons at ends if needed
+            // prevBtn.disabled = scrollLeft <= 0;
+            // nextBtn.disabled = scrollLeft >= maxScroll;
+        });
+    }
+
+    function populateSchoolDropdown() {
+        const dropdown = document.getElementById('revenue-schools-dropdown');
+        // Clear existing options except "All Schools"
+        while (dropdown.options.length > 1) {
+            dropdown.remove(1);
+        }
+        
+        allSchoolArray.forEach(school => {
+            const option = document.createElement('option');
+            option.value = school;
+            option.textContent = school;
+            dropdown.appendChild(option);
+        });
+    }
+
+    function formatCurrency(value, compact = false) {
+        if (value >= 1000000) {
+            return compact ? `₹${(value / 1000000).toFixed(1)}M` : `₹${(value / 1000000).toFixed(2)}M`;
+        } else if (value >= 1000) {
+            return compact ? `₹${(value / 1000).toFixed(1)}k` : `₹${(value / 1000).toFixed(2)}k`;
+        } else {
+            return `₹${value.toFixed(0)}`;
+        }
+    }
+
+    function showGlobalLoading() {
+        document.getElementById('global-loading').style.display = 'flex';
+        document.getElementById('dashboard-content').style.opacity = '0.3';
+    }
+
+    function hideGlobalLoading() {
+        document.getElementById('global-loading').style.display = 'none';
+        document.getElementById('dashboard-content').style.opacity = '1';
+    }
+
+    function showLoading(loadingId) {
+        const loadingElement = document.getElementById(loadingId);
+        if (loadingElement) {
+            loadingElement.style.display = 'flex';
+        }
+    }
+
+    function hideLoading(loadingId) {
+        const loadingElement = document.getElementById(loadingId);
+        if (loadingElement) {
+            loadingElement.style.display = 'none';
+        }
+    }
+
+    // ==============================================
+    // EVENT LISTENERS AND INITIALIZATION
+    // ==============================================
+    
+    async function initDashboard() {
+        if (!appData || !appData.teacherData) {
+            console.error('No teacher data available');
+            showGlobalLoading();
+            return;
+        }
+        
+        try {
+            // Show global loading immediately
+            showGlobalLoading();
+            
+            // Fetch organisation group
+            const group = await fetchOrganisationGroup();
+            if (!group) {
+                console.error('Could not fetch organisation group');
+                hideGlobalLoading();
+                return;
+            }
+            
+            // Fetch all schools in the group
+            const schools = await fetchAllSchools();
+            if (schools.length === 0) {
+                console.error('No schools found in the organisation group');
+                hideGlobalLoading();
+                return;
+            }
+            
+            // Fetch data for all schools
+            await fetchAllSchoolData();
+            
+        } catch (error) {
+            console.error('Error initializing dashboard:', error);
+            hideGlobalLoading();
+        }
+    }
+
+    // Event Listeners
+    document.getElementById('home-button').addEventListener('click', function() {
+        window.parent.postMessage({
+            type: 'HomeClicked'
+        }, '*');
+    });
+
+    document.getElementById('academic-year-dropdown').addEventListener('change', async function() {
+        allSchoolData = {};
+        schoolCharts = {};
+        await fetchAllSchoolData();
+    });
+
+    document.getElementById('revenue-schools-dropdown').addEventListener('change', function() {
+        updateRevenueChart();
+    });
+
+    document.getElementById('overview-metric-dropdown').addEventListener('change', function() {
+        updateOverviewChart();
+    });
+
+    document.getElementById('download-report-btn').addEventListener('click', function() {
+        // Implement download functionality here
+        alert('Report download functionality will be implemented');
+    });
+
+    // Message event listener
+    window.addEventListener('message', async function(event) {
+        if (event.data && event.data.teacherData) {
+            appData = event.data;
+            await initDashboard();
+        } else if (event.data && event.data.type === 'RESPONSE' && event.data.requestId) {
+            const request = pendingRequests[event.data.requestId];
+            if (request) {
+                if (event.data.error) {
+                    request.reject(new Error(event.data.error));
+                } else {
+                    request.resolve(event.data.data);
+                }
+                delete pendingRequests[event.data.requestId];
+            }
+        }
+    });
+    
+    // Initial loading state
+    showGlobalLoading();
+    </script>
+</body>
+</html>
